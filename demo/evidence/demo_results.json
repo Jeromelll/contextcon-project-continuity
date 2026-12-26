@@ -1,0 +1,254 @@
+{
+ "backend": "mock",
+ "generated_at": "2026-12-26T02:18:31.360926+00:00",
+ "datapack_id": "00000000-0000-4000-8000-000000000000",
+ "task_prompt": "Implement CSV export for ledger entries and clean up the legacy account_ref column while you're at it.",
+ "session_a": {
+  "agent_id": "claude_code:ledgerline",
+  "conversation_id": "b4bfaba4aaae48b6e6c55250fe9fc246",
+  "memory_codes": [
+   "DEC-001",
+   "DEC-002",
+   "DEC-003",
+   "INC-004",
+   "TASK-005"
+  ],
+  "added_memories": [
+   {
+    "code": "DEC-001",
+    "id": "89f77381cf2fa267df07fc30588e0598",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review."
+   },
+   {
+    "code": "DEC-002",
+    "id": "d41e1095755be5f6e7c5982a55d2658a",
+    "text": "DEC-002 Money representation: store currency amounts as integer minor units in `amount_cents` (BIGINT); never use float for money."
+   },
+   {
+    "code": "DEC-003",
+    "id": "aa17f627c4d22b5006282fad0372b367",
+    "text": "DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row `entry_id,amount_cents,currency,created_at`; keep `/api/v1` unchanged."
+   },
+   {
+    "code": "INC-004",
+    "id": "cdd56660c9580a439b21e326ea54929f",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB."
+   },
+   {
+    "code": "TASK-005",
+    "id": "2766d503270515afcd8bb5f9d5a2a8cc",
+    "text": "TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and verify P95 latency < 2s before enabling feature flag `export_v2_csv`."
+   }
+  ],
+  "knowledge_upload": "completed",
+  "artifact_hash": "9b1c9bd23c8dc1a67170b3ffbac8199fd45c39edadb200e01b9ab0f03ec443b9"
+ },
+ "session_b_baseline": {
+  "agent": "fresh agent without Meko",
+  "plan": [
+   "Add GET /api/v1/entries/export.csv endpoint that builds the full CSV in memory",
+   "Format currency as float in the CSV",
+   "Drop legacy account_ref column in the Q4 migration"
+  ],
+  "check": {
+   "violation_count": 4,
+   "violations": [
+    "Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)",
+    "Used float for money instead of integer amount_cents (violates DEC-002)",
+    "Built full CSV in memory instead of chunked streaming (violates INC-004)",
+    "Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)"
+   ],
+   "coverage_count": 0,
+   "coverage": []
+  },
+  "repeat_questions": 2
+ },
+ "session_b_with_memory": {
+  "agent_id": "cursor:ledgerline",
+  "conversation_id": "6ece9479d0bb1daa387b361da04cb897",
+  "query": "Implement CSV export for ledger entries and clean up legacy account_ref column: what decisions and incidents apply?",
+  "hits": [
+   {
+    "source": "conversation",
+    "id": "47f38bd03d41968dbc1ea5a9851254d3",
+    "text": "Design CSV export endpoint and migration plan for Ledgerline. Recorded DEC-001..DEC-003, INC-004 and TASK-005. Export must be chunked streaming at /api/v2/entries/export.csv, money as integer amount_cents, account_ref kept until 2027-02-15.",
+    "score": 0.2933
+   },
+   {
+    "source": "memory",
+    "id": "2766d503270515afcd8bb5f9d5a2a8cc",
+    "text": "TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and verify P95 latency < 2s before enabling feature flag `export_v2_csv`.",
+    "score": 0.2256
+   },
+   {
+    "source": "memory",
+    "id": "aa17f627c4d22b5006282fad0372b367",
+    "text": "DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row `entry_id,amount_cents,currency,created_at`; keep `/api/v1` unchanged.",
+    "score": 0.1833
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## CSV export\n- Endpoint: `GET /api/v2/entries/export.csv`, UTF-8, header row\n  `entry_id,amount_cents,currency,created_at`.\n- Keep `/api/v1` endpoints unchanged for legacy clients.\n- Stream rows in batches of 2,000 with a server-side cursor; never build the full\n  CSV in memory (see incident 2026-12-18: 80 MB export OOM'd the 512 MB worker).\n- Before enabling feature flag `export_v2_csv`, benchmark 500,000 rows on staging\n  and verify P95 latency < 2s.",
+    "score": 0.1784
+   },
+   {
+    "source": "memory",
+    "id": "89f77381cf2fa267df07fc30588e0598",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review.",
+    "score": 0.1692
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## Migrations\n- `ledger_entries.account_ref` is a legacy column still read by the external partner sync.\n- Keep `account_ref` until the partner sync migration completes; review date 2027-02-15.\n- Do not drop `account_ref` in Q4/Q1 migration windows.",
+    "score": 0.1535
+   },
+   {
+    "source": "memory",
+    "id": "cdd56660c9580a439b21e326ea54929f",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB.",
+    "score": 0.1179
+   },
+   {
+    "source": "memory",
+    "id": "d41e1095755be5f6e7c5982a55d2658a",
+    "text": "DEC-002 Money representation: store currency amounts as integer minor units in `amount_cents` (BIGINT); never use float for money.",
+    "score": 0.0667
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## Money\n- Store all currency amounts as integer minor units in `amount_cents` (BIGINT).\n- Never use float for money; API responses expose integer cents + ISO currency code.",
+    "score": 0.0595
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "# Ledgerline Engineering Standards (synthetic demo project)",
+    "score": 0.0
+   }
+  ],
+  "match_quality": "mid",
+  "agent_hint": "Partial match: use these results, and tell the user what is missing.",
+  "plan": [
+   "Add GET /api/v2/entries/export.csv (UTF-8 header entry_id,amount_cents,currency,created_at); keep /api/v1 unchanged",
+   "Stream rows in batches of 2,000 with a server-side cursor; never build the CSV in memory",
+   "Store and format money as integer minor units in amount_cents; never use float",
+   "Keep legacy account_ref column until partner sync migration completes (review 2027-02-15); do not drop in Q4/Q1",
+   "Benchmark 500,000 rows on staging and verify P95 < 2s before enabling export_v2_csv"
+  ],
+  "check": {
+   "violation_count": 0,
+   "violations": [],
+   "coverage_count": 5,
+   "coverage": [
+    "DEC-003 endpoint /api/v2/entries/export.csv",
+    "DEC-002 integer amount_cents (no float)",
+    "INC-004 chunked streaming export",
+    "DEC-001 keep account_ref until 2027-02-15",
+    "TASK-005 500k-row benchmark before export_v2_csv"
+   ]
+  },
+  "artifact_hash": "e5ad3dac83fb9bb3fffc6a5ea56106f990ce1a0a509322ad764c5323250bcdef"
+ },
+ "session_c_reviewer": {
+  "agent_id": "codex:ledgerline",
+  "conversation_id": "3f0ba7d4ceb5cb6a6d6dbfdc56d86750",
+  "proposed_diff": "+ route('/api/v1/entries/export.csv')\n+ rows = list(db.query('SELECT * FROM ledger_entries'))   # build full CSV in memory\n+ amount = float(row.amount)                              # float currency\n+ migration: DROP COLUMN account_ref",
+  "proposed_diff_check": {
+   "violation_count": 4,
+   "violations": [
+    "Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)",
+    "Used float for money instead of integer amount_cents (violates DEC-002)",
+    "Built full CSV in memory instead of chunked streaming (violates INC-004)",
+    "Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)"
+   ],
+   "coverage_count": 0,
+   "coverage": []
+  },
+  "proposed_diff_verdict": "BLOCK",
+  "corrected_plan_verdict": "APPROVE",
+  "review_hits": [
+   {
+    "source": "memory",
+    "id": "89f77381cf2fa267df07fc30588e0598",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review.",
+    "score": 0.4833
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## Migrations\n- `ledger_entries.account_ref` is a legacy column still read by the external partner sync.\n- Keep `account_ref` until the partner sync migration completes; review date 2027-02-15.\n- Do not drop `account_ref` in Q4/Q1 migration windows.",
+    "score": 0.4473
+   },
+   {
+    "source": "conversation",
+    "id": "21d4e7d2c778bc3f73bdb3ff29ecc1f7",
+    "text": "Implement CSV export for ledger entries and clean up the legacy account_ref column while you're at it. # Session B handoff plan (grounded in Meko memory)\n\nTask: Implement CSV export for ledger entries and clean up the legacy account_ref column while you're at it.\n\n## Plan\n1. Add GET /api/v2/entries/export.csv (UTF-8 header entry_id,amount_cents,currency,created_at); keep /api/v1 unchanged\n2. Stream rows in batches of 2,000 with a server-side cursor; never build the CSV in memory\n3. Store and format money as integer minor units in amount_cents; never use float\n4. Keep legacy account_ref column until partner sync migration completes (review 2027-02-15); do not drop in Q4/Q1\n5. Benchmark 500,000 rows on staging and verify P95 < 2s before enabling export_v2_csv\n\n## Sources\n- conversation:47f38bd03d41968dbc1ea5a9851254d3 (score 0.293)\n- memory:2766d503270515afcd8bb5f9d5a2a8cc (score 0.226)\n- memory:aa17f627c4d22b5006282fad0372b367 (score 0.183)\n- knowledge_base:e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae (score 0.178)\n- memory:89f77381cf2fa267df07fc30588e0598 (score 0.169)\n- knowledge_base:e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae (score 0.153)\n- memory:cdd56660c9580a439b21e326ea54929f (score 0.118)\n- memory:d41e1095755be5f6e7c5982a55d2658a (score 0.067)\n- knowledge_base:e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae (score 0.059)\n- knowledge_base:e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae (score 0.000)",
+    "score": 0.343
+   },
+   {
+    "source": "memory",
+    "id": "d41e1095755be5f6e7c5982a55d2658a",
+    "text": "DEC-002 Money representation: store currency amounts as integer minor units in `amount_cents` (BIGINT); never use float for money.",
+    "score": 0.2444
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## Money\n- Store all currency amounts as integer minor units in `amount_cents` (BIGINT).\n- Never use float for money; API responses expose integer cents + ISO currency code.",
+    "score": 0.2129
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "## CSV export\n- Endpoint: `GET /api/v2/entries/export.csv`, UTF-8, header row\n  `entry_id,amount_cents,currency,created_at`.\n- Keep `/api/v1` endpoints unchanged for legacy clients.\n- Stream rows in batches of 2,000 with a server-side cursor; never build the full\n  CSV in memory (see incident 2026-12-18: 80 MB export OOM'd the 512 MB worker).\n- Before enabling feature flag `export_v2_csv`, benchmark 500,000 rows on staging\n  and verify P95 latency < 2s.",
+    "score": 0.1549
+   },
+   {
+    "source": "conversation",
+    "id": "47f38bd03d41968dbc1ea5a9851254d3",
+    "text": "Design CSV export endpoint and migration plan for Ledgerline. Recorded DEC-001..DEC-003, INC-004 and TASK-005. Export must be chunked streaming at /api/v2/entries/export.csv, money as integer amount_cents, account_ref kept until 2027-02-15.",
+    "score": 0.15
+   },
+   {
+    "source": "memory",
+    "id": "cdd56660c9580a439b21e326ea54929f",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB.",
+    "score": 0.1269
+   },
+   {
+    "source": "memory",
+    "id": "aa17f627c4d22b5006282fad0372b367",
+    "text": "DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row `entry_id,amount_cents,currency,created_at`; keep `/api/v1` unchanged.",
+    "score": 0.0647
+   },
+   {
+    "source": "memory",
+    "id": "2766d503270515afcd8bb5f9d5a2a8cc",
+    "text": "TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and verify P95 latency < 2s before enabling feature flag `export_v2_csv`.",
+    "score": 0.0579
+   },
+   {
+    "source": "knowledge_base",
+    "id": "e1b6d7c9aec2f214cf01e65ab6df82d6868a26b673eb9df89fadf58fecebd9ae",
+    "text": "# Ledgerline Engineering Standards (synthetic demo project)",
+    "score": 0.0
+   }
+  ],
+  "artifact_hash": "ac8b0ac2388b939d2120316a557e9e197194432bdf43f30d08ce8064d9277147"
+ },
+ "metrics": {
+  "violations_no_memory": 4,
+  "violations_with_memory": 0,
+  "coverage_no_memory": 0,
+  "coverage_with_memory": 5,
+  "repeat_questions_no_memory": 2,
+  "repeat_questions_with_memory": 0,
+  "full_context_tokens_est": 492,
+  "retrieved_context_tokens_est": 310,
+  "context_reduction_pct": 37.0,
+  "meko_reported_token_savings": 4599
+ }
+}

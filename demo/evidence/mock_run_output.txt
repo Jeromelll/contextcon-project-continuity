@@ -1,0 +1,81 @@
+========================================================================
+Project Continuity — multi-agent coding handoff with shared Meko memory
+========================================================================
+Backend: MockMeko (offline deterministic)
+Datapack: 00000000-0000-4000-8000-000000000000
+
+------------------------------------------------------------------------
+SESSION A — Architect (claude_code:ledgerline) records project memory
+------------------------------------------------------------------------
+Conversation A: b4bfaba4aaae48b6e6c55250fe9fc246
+  [memory_add] DEC-001 -> 89f77381cf2fa267df07fc30588e0598
+  [memory_add] DEC-002 -> d41e1095755be5f6e7c5982a55d2658a
+  [memory_add] DEC-003 -> aa17f627c4d22b5006282fad0372b367
+  [memory_add] INC-004 -> cdd56660c9580a439b21e326ea54929f
+  [memory_add] TASK-005 -> 2766d503270515afcd8bb5f9d5a2a8cc
+  [knowledgebase_upload_document] project_standards.md -> completed
+  [artifact_put] session-a-decision-log.md -> 9b1c9bd23c8dc1a67170b3ffbac8199fd45c39edadb200e01b9ab0f03ec443b9
+
+------------------------------------------------------------------------
+SESSION B — Baseline: fresh agent, NO Meko memory
+------------------------------------------------------------------------
+Task prompt: Implement CSV export for ledger entries and clean up the legacy account_ref column while you're at it.
+  1. Add GET /api/v1/entries/export.csv endpoint that builds the full CSV in memory
+  2. Format currency as float in the CSV
+  3. Drop legacy account_ref column in the Q4 migration
+  Guardrail violations: 4  |  Decision coverage: 0/5
+    ! Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)
+    ! Used float for money instead of integer amount_cents (violates DEC-002)
+    ! Built full CSV in memory instead of chunked streaming (violates INC-004)
+    ! Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)
+  Repeated questions asked: 2
+
+------------------------------------------------------------------------
+SESSION B — Implementer (cursor:ledgerline) WITH shared Meko memory
+------------------------------------------------------------------------
+Conversation B: 6ece9479d0bb1daa387b361da04cb897
+context_search hits: 10  |  match_quality: mid
+  [conversation  ] score=0.293  Design CSV export endpoint and migration plan for Ledgerline. Recorded DEC-001..DEC-003, INC-004
+  [memory        ] score=0.226  TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and ve
+  [memory        ] score=0.183  DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row
+  [knowledge_base] score=0.178  ## CSV export - Endpoint: `GET /api/v2/entries/export.csv`, UTF-8, header row `entry_id,amount_c
+  [memory        ] score=0.169  DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the exte
+  [knowledge_base] score=0.153  ## Migrations - `ledger_entries.account_ref` is a legacy column still read by the external partn
+  1. Add GET /api/v2/entries/export.csv (UTF-8 header entry_id,amount_cents,currency,created_at); keep /api/v1 unchanged
+  2. Stream rows in batches of 2,000 with a server-side cursor; never build the CSV in memory
+  3. Store and format money as integer minor units in amount_cents; never use float
+  4. Keep legacy account_ref column until partner sync migration completes (review 2027-02-15); do not drop in Q4/Q1
+  5. Benchmark 500,000 rows on staging and verify P95 < 2s before enabling export_v2_csv
+  Guardrail violations: 0  |  Decision coverage: 5/5
+    + DEC-003 endpoint /api/v2/entries/export.csv
+    + DEC-002 integer amount_cents (no float)
+    + INC-004 chunked streaming export
+    + DEC-001 keep account_ref until 2027-02-15
+    + TASK-005 500k-row benchmark before export_v2_csv
+  [artifact_put] session-b-handoff-plan.md -> e5ad3dac83fb9bb3fffc6a5ea56106f990ce1a0a509322ad764c5323250bcdef
+
+------------------------------------------------------------------------
+SESSION C — Reviewer (codex:ledgerline) blocks a naive diff
+------------------------------------------------------------------------
+Conversation C: 3f0ba7d4ceb5cb6a6d6dbfdc56d86750
+Proposed diff verdict: BLOCK (4 violations)
+  ! Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)
+  ! Used float for money instead of integer amount_cents (violates DEC-002)
+  ! Built full CSV in memory instead of chunked streaming (violates INC-004)
+  ! Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)
+Corrected plan verdict: APPROVE (0 violations, 5/5 coverage)
+  [artifact_put] session-c-review-report.md -> ac8b0ac2388b939d2120316a557e9e197194432bdf43f30d08ce8064d9277147
+  [memory_add] OUTCOME-006 recorded
+
+========================================================================
+BEFORE / AFTER SUMMARY
+========================================================================
+Guardrail violations:   no memory = 4   with Meko = 0
+Decisions carried over: no memory = 0/5  with Meko = 5/5
+Repeated questions:     no memory = 2   with Meko = 0
+Context tokens:         full context ~492 -> retrieved slice ~310 (37.0% smaller, estimate chars/4)
+Meko token_savings reported: 4599 tokens
+Reviewer verdict:       proposed diff = BLOCK -> corrected plan = APPROVE
+
+Results saved: demo/evidence/demo_results.json
+Demo complete.

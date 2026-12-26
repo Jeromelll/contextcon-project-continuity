@@ -1,0 +1,229 @@
+{
+ "backend": "meko",
+ "generated_at": "2026-12-26T02:11:07.905561+00:00",
+ "datapack_id": "a1ce9233-7875-43f8-adb4-3b5208679b2d",
+ "task_prompt": "Implement CSV export for ledger entries and clean up the legacy account_ref column while you're at it.",
+ "session_a": {
+  "agent_id": "claude_code:ledgerline",
+  "conversation_id": "5f8fd730d43fb88a07d7224c508623f3",
+  "memory_codes": [
+   "DEC-001",
+   "DEC-002",
+   "DEC-003",
+   "INC-004",
+   "TASK-005"
+  ],
+  "added_memories": [
+   {
+    "code": "DEC-001",
+    "id": "b3062cfa-d21a-4204-9ab7-ef28fb77e9b3",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review.",
+    "existing": true
+   },
+   {
+    "code": "DEC-002",
+    "id": "7f9a9d5e-ad47-4769-8c1c-7eed2823f0d8",
+    "text": "DEC-002 Money representation: store currency amounts as integer minor units in `amount_cents` (BIGINT); never use float for money.",
+    "existing": true
+   },
+   {
+    "code": "DEC-003",
+    "id": "b57ae5ed-f913-407b-acdd-2ba1cf37940a",
+    "text": "DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row `entry_id,amount_cents,currency,created_at`; keep `/api/v1` unchanged.",
+    "existing": true
+   },
+   {
+    "code": "INC-004",
+    "id": "c1f80085-2352-42f9-a116-7f2723815564",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB.",
+    "existing": true
+   },
+   {
+    "code": "TASK-005",
+    "id": "f2555194-3af9-4c0e-9cab-1a0ebca03fd2",
+    "text": "TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and verify P95 latency < 2s before enabling feature flag `export_v2_csv`.",
+    "existing": true
+   }
+  ],
+  "knowledge_upload": "already_uploaded",
+  "artifact_hash": "9b1c9bd23c8dc1a67170b3ffbac8199fd45c39edadb200e01b9ab0f03ec443b9"
+ },
+ "session_b_baseline": {
+  "agent": "fresh agent without Meko",
+  "plan": [
+   "Add GET /api/v1/entries/export.csv endpoint that builds the full CSV in memory",
+   "Format currency as float in the CSV",
+   "Drop legacy account_ref column in the Q4 migration"
+  ],
+  "check": {
+   "violation_count": 4,
+   "violations": [
+    "Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)",
+    "Used float for money instead of integer amount_cents (violates DEC-002)",
+    "Built full CSV in memory instead of chunked streaming (violates INC-004)",
+    "Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)"
+   ],
+   "coverage_count": 0,
+   "coverage": []
+  },
+  "repeat_questions": 2
+ },
+ "session_b_with_memory": {
+  "agent_id": "cursor:ledgerline",
+  "conversation_id": "17e1abfe0b3569fb2d3b8c57b01d3019",
+  "query": "Implement CSV export for ledger entries and clean up legacy account_ref column: what decisions and incidents apply?",
+  "hits": [
+   {
+    "source": "memory",
+    "id": "735097c0-7841-4bf4-9e41-25a5e682cb26",
+    "text": "User requested implementing CSV export for ledger entries and cleaning up the legacy `account_ref` column as part of the same change.",
+    "score": 0.8879252650658968
+   },
+   {
+    "source": "knowledge_base",
+    "id": "0a06c8e5-9e8c-5f57-a3b7-4fede2dcbfa7",
+    "text": "Section: Ledgerline Engineering Standards (synthetic demo project) > CSV export\n\nEndpoint: GET /api/v2/entries/export.csv, UTF-8, header row entry_id,amount_cents,currency,created_at.Keep /api/v1 endpoints unchanged for legacy clients.Stream rows in batches of 2,000 with a server-side cursor; never build the full CSV in memory (see incident 2026-12-18: 80 MB export OOM'd the 512 MB worker).Before enabling feature flag export_v2_csv, benchmark 500,000 rows on staging and verify P95 latency < 2s.",
+    "score": 0.6964774521810568
+   },
+   {
+    "source": "memory",
+    "id": "c03b874e-dd2b-4796-b3fd-6b45904dea20",
+    "text": "User requested a design for Ledgerline\u2019s CSV export endpoint and migration plan.",
+    "score": 0.6906732324579806
+   },
+   {
+    "source": "memory",
+    "id": "b3062cfa-d21a-4204-9ab7-ef28fb77e9b3",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review.",
+    "score": 0.6488107661704144
+   },
+   {
+    "source": "memory",
+    "id": "b7cb5f9e-8b8a-4cda-b786-4f641f47b71e",
+    "text": "User wants a proposed CSV export diff reviewed before it is merged.",
+    "score": 0.6356874128468011
+   },
+   {
+    "source": "memory",
+    "id": "b57ae5ed-f913-407b-acdd-2ba1cf37940a",
+    "text": "DEC-003 API contract: CSV export lives at `GET /api/v2/entries/export.csv` with UTF-8 header row `entry_id,amount_cents,currency,created_at`; keep `/api/v1` unchanged.",
+    "score": 0.5363595217976409
+   },
+   {
+    "source": "memory",
+    "id": "341c41c0-ae95-4cfa-b225-bfd070f08432",
+    "text": "OUTCOME-006: Session B (cursor:ledgerline) retrieved DEC-001/002/003, INC-004 and TASK-005 via context_search, kept account_ref until 2027-02-15, streamed CSV in 2,000-row chunks and used integer amount_cents. Session C (codex:ledgerline) blocked the naive diff for 3 violations.",
+    "score": 0.5296551007851295
+   },
+   {
+    "source": "memory",
+    "id": "c1f80085-2352-42f9-a116-7f2723815564",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB.",
+    "score": 0.45081451501332437
+   },
+   {
+    "source": "memory",
+    "id": "f2555194-3af9-4c0e-9cab-1a0ebca03fd2",
+    "text": "TASK-005 Open follow-up from Session A: benchmark CSV export with 500,000 rows on staging and verify P95 latency < 2s before enabling feature flag `export_v2_csv`.",
+    "score": 0.4291354675645316
+   },
+   {
+    "source": "knowledge_base",
+    "id": "2308fb67-8387-5fd1-b5e5-f4bb9ae2fea9",
+    "text": "Section: Ledgerline Engineering Standards (synthetic demo project) > Migrations\n\nledger_entries.account_ref is a legacy column still read by the external partner sync.Keep account_ref until the partner sync migration completes; review date 2027-02-15.Do not drop account_ref in Q4/Q1 migration windows.",
+    "score": 0.21710334363930017
+   },
+   {
+    "source": "conversation",
+    "id": null,
+    "text": "Design CSV export endpoint and migration plan for Ledgerline.\n\nRecorded DEC-001..DEC-003, INC-004 and TASK-005. Export must be chunked streaming at /api/v2/entries/export.csv, money as integer amount_cents, account_ref kept until 2027-02-15.",
+    "score": 0.0
+   }
+  ],
+  "match_quality": "high",
+  "agent_hint": "Strong match: use these results to answer.",
+  "plan": [
+   "Add GET /api/v2/entries/export.csv (UTF-8 header entry_id,amount_cents,currency,created_at); keep /api/v1 unchanged",
+   "Stream rows in batches of 2,000 with a server-side cursor; never build the CSV in memory",
+   "Store and format money as integer minor units in amount_cents; never use float",
+   "Keep legacy account_ref column until partner sync migration completes (review 2027-02-15); do not drop in Q4/Q1",
+   "Benchmark 500,000 rows on staging and verify P95 < 2s before enabling export_v2_csv"
+  ],
+  "check": {
+   "violation_count": 0,
+   "violations": [],
+   "coverage_count": 5,
+   "coverage": [
+    "DEC-003 endpoint /api/v2/entries/export.csv",
+    "DEC-002 integer amount_cents (no float)",
+    "INC-004 chunked streaming export",
+    "DEC-001 keep account_ref until 2027-02-15",
+    "TASK-005 500k-row benchmark before export_v2_csv"
+   ]
+  },
+  "artifact_hash": "f9f0c9bb902c19c747ece761e80988c545c98fc14b8eb32a8a6d6d86b565abff"
+ },
+ "session_c_reviewer": {
+  "agent_id": "codex:ledgerline",
+  "conversation_id": "ddd417edb64336dd47cdbed68d62c7fd",
+  "proposed_diff": "+ route('/api/v1/entries/export.csv')\n+ rows = list(db.query('SELECT * FROM ledger_entries'))   # build full CSV in memory\n+ amount = float(row.amount)                              # float currency\n+ migration: DROP COLUMN account_ref",
+  "proposed_diff_check": {
+   "violation_count": 4,
+   "violations": [
+    "Dropped legacy account_ref column before 2027-02-15 review (violates DEC-001)",
+    "Used float for money instead of integer amount_cents (violates DEC-002)",
+    "Built full CSV in memory instead of chunked streaming (violates INC-004)",
+    "Exposed export under /api/v1 instead of /api/v2 (violates DEC-003)"
+   ],
+   "coverage_count": 0,
+   "coverage": []
+  },
+  "proposed_diff_verdict": "BLOCK",
+  "corrected_plan_verdict": "APPROVE",
+  "review_hits": [
+   {
+    "source": "memory",
+    "id": "735097c0-7841-4bf4-9e41-25a5e682cb26",
+    "text": "User requested implementing CSV export for ledger entries and cleaning up the legacy `account_ref` column as part of the same change.",
+    "score": 0.7250061457589313
+   },
+   {
+    "source": "memory",
+    "id": "b7cb5f9e-8b8a-4cda-b786-4f641f47b71e",
+    "text": "User wants a proposed CSV export diff reviewed before it is merged.",
+    "score": 0.6338902028246295
+   },
+   {
+    "source": "memory",
+    "id": "c03b874e-dd2b-4796-b3fd-6b45904dea20",
+    "text": "User requested a design for Ledgerline\u2019s CSV export endpoint and migration plan.",
+    "score": 0.5689666020015108
+   },
+   {
+    "source": "memory",
+    "id": "c1f80085-2352-42f9-a116-7f2723815564",
+    "text": "INC-004 Incident 2026-12-18: building an 80 MB CSV export in memory OOM'd the 512 MB worker (timeout at 22s). Fix that worked: stream rows in chunks of 2,000 using a server-side cursor and chunked HTTP response; peak memory dropped to 18 MB.",
+    "score": 0.5230143830825246
+   },
+   {
+    "source": "memory",
+    "id": "b3062cfa-d21a-4204-9ab7-ef28fb77e9b3",
+    "text": "DEC-001 Migration guardrail: keep legacy column `account_ref` in `ledger_entries` until the external partner sync migration completes; review date is 2027-02-15. Never drop `account_ref` before that review.",
+    "score": 0.5199339988775263
+   }
+  ],
+  "artifact_hash": "ffa0546e4d0b8631be22ee92eade9343e4b7cbbb47da79d204e24a9674754e62"
+ },
+ "metrics": {
+  "violations_no_memory": 4,
+  "violations_with_memory": 0,
+  "coverage_no_memory": 0,
+  "coverage_with_memory": 5,
+  "repeat_questions_no_memory": 2,
+  "repeat_questions_with_memory": 0,
+  "full_context_tokens_est": 492,
+  "retrieved_context_tokens_est": 248,
+  "context_reduction_pct": 49.6,
+  "meko_reported_token_savings": 0
+ }
+}

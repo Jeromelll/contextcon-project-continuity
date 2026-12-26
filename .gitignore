@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+demo/evidence/.mock_store.json
+.mock_meko_store_demo.json
+.env
+*.log
